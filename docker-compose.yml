@@ -20,13 +20,16 @@ services:
   # Hugo dev server – serves the site and the CMS admin panel
   hugo:
     image: hugomods/hugo:exts
-    command: >
-      server
-      --bind 0.0.0.0
-      --baseURL http://localhost:1313
-      --port 1313
-      --disableFastRender
-      --navigateToChanged
+    command:
+      - server
+      - --bind
+      - 0.0.0.0
+      - --baseURL
+      - http://localhost:1313
+      - --port
+      - "1313"
+      - --disableFastRender
+      - --navigateToChanged
     ports:
       - "1313:1313"
     volumes:
@@ -38,10 +41,18 @@ services:
   cms-proxy:
     image: node:26-alpine
     # npx caches the package after first run; subsequent starts are fast
-    command: sh -c "npx --yes decap-server"
+    # Note: decap-server is now a shim over `decap dev` (@decap/cli) and
+    # ignores CLI flags like --host; it reads its options from env vars instead
+    command:
+      - npx
+      - --yes
+      - decap-server
     environment:
+      # decap-server binds to 127.0.0.1 by default — bind all interfaces so
+      # the published port works outside the container
+      - BIND_HOST=0.0.0.0
       # Allow requests from the Hugo dev server origin
-      - ALLOWED_ORIGINS=http://localhost:1313
+      - ORIGIN=http://localhost:1313
     ports:
       - "8081:8081"
     volumes:
